@@ -57,7 +57,7 @@ playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,560));
 playerView.setBackgroundColor(Color.BLACK); root.addView(playerView);
 player.addListener(new Player.Listener(){
 public void onPlayerError(PlaybackException e){
-status.setText("⚠️ No respondió: "+e.errorCodeName); exitFull();}});
+status.setText("⚠️ No respondió:`"+e.getErrorCodeName());` ); exitFull();}});
 bottom=new LinearLayout(this);
 bottom.setOrientation(LinearLayout.VERTICAL);
 bottom.setPadding(42,10,42,30);
