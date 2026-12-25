@@ -1,11 +1,18 @@
 package com.michisatanninja.playerplus;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.ViewGroup;
+import android.text.*;
+import android.view.*;
 import android.widget.*;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 import org.json.*;
 import java.io.*;
 import java.net.*;
@@ -13,70 +20,160 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    EditText server, user, pass, m3u;
-    TextView status;
+    EditText m3u, search;
+    TextView status, info;
     ListView list;
-    VideoView video;
-    ArrayList<String> names = new ArrayList<>();
-    ArrayList<String> urls = new ArrayList<>();
+    PlayerView playerView;
+    ExoPlayer player;
+    LinearLayout top, bottom, root;
+    ArrayList<String> names = new ArrayList<>(), urls = new ArrayList<>();
+    ArrayList<String> allNames = new ArrayList<>(), allUrls = new ArrayList<>();
     ArrayAdapter<String> adapter;
-    String base, usr, pwd;
+    SharedPreferences prefs;
+    String curServer = "", curUser = "", curPass = "";
+    boolean showPass = false, full = false;
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
+        prefs = getSharedPreferences("michi", MODE_PRIVATE);
+
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(36, 36, 36, 36);
-        root.setBackgroundColor(Color.BLACK);
-        scroll.addView(root);
+        root.setBackgroundColor(Color.parseColor("#0B0014"));
 
-        TextView title = new TextView(this);
-        title.setText("😈 Michi Satan Ninja 🐱");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
-        root.addView(title);
+        top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.VERTICAL);
+        top.setPadding(42, 44, 42, 10);
+        root.addView(top);
 
-        server = field(root, "Servidor Xtream  http://ejemplo.com:8080");
-        user = field(root, "Usuario");
-        pass = field(root, "Clave");
-        pass.setInputType(129);
+        TextView title = text(top, "😈 MICHI SATAN NINJA 🐱", 28, "#FF2E88");
+        title.setGravity(Gravity.CENTER);
+        TextView sub = text(top, "Pega tu lista M3U y yo hago el resto", 15, "#CCCCCC");
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, 8, 0, 22);
 
-        Button check = button(root, "CHECK ✅");
-        Button live = button(root, "CARGAR CANALES 📺");
+        m3u = field(top, "🔗 Pega aquí tu link M3U");
+        m3u.setText(prefs.getString("m3u", ""));
+        Button enter = button(top, "ENTRAR 🔥");
 
-        m3u = field(root, "O pega link M3U");
-        Button loadM3u = button(root, "CARGAR M3U");
+        info = text(top, "", 15, "#B388FF");
+        info.setPadding(0, 18, 0, 0);
+        info.setOnClickListener(v -> {
+            showPass = !showPass;
+            updateInfo();
+        });
+        status = text(top, "", 15, "#00E676");
+        status.setPadding(0, 10, 0, 14);
 
-        status = new TextView(this);
-        status.setTextColor(Color.GREEN);
-        status.setPadding(0, 20, 0, 20);
-        root.addView(status);
+        player = new ExoPlayer.Builder(this).build();
+        playerView = new PlayerView(this);
+        playerView.setPlayer(player);
+        playerView.setLayoutParams(
+            new LinearLayout.LayoutParams(-1, 560));
+        playerView.setBackgroundColor(Color.BLACK);
+        root.addView(playerView);
 
-        video = new VideoView(this);
-        video.setLayoutParams(new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 600));
-        video.setMediaController(new MediaController(this));
-        root.addView(video);
-
-        list = new ListView(this);
-        list.setLayoutParams(new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 1200));
-        adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_list_item_1, names);
-        list.setAdapter(adapter);
-        root.addView(list);
-
-        list.setOnItemClickListener((p, v, pos, id) -> {
-            status.setText("▶ " + names.get(pos));
-            video.setVideoURI(Uri.parse(urls.get(pos)));
-            video.start();
+        player.addListener(new Player.Listener() {
+            public void onPlayerError(PlaybackException e) {
+                status.setText("⚠️ Ese canal no respondió, prueba otro");
+                exitFull();
+            }
         });
 
-        check.setOnClickListener(v -> xtream(false));
-        live.setOnClickListener(v -> xtream(true));
-        loadM3u.setOnClickListener(v -> loadM3u());
-        setContentView(scroll);
+        bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setPadding(42, 10, 42, 30);
+        bottom.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(bottom);
+
+        search = field(bottom, "🔎 Buscar canal...");
+        search.addTextChangedListener(new TextWatcher() {
+            public void afterTextChanged(Editable e) { filter(e.toString()); }
+            public void beforeTextChanged(CharSequence s,int a,int b,int c) {}
+            public void onTextChanged(CharSequence s,int a,int b,int c) {}
+        });
+
+        list = new ListView(this);
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        list.setDividerHeight(2);
+        adapter = new ArrayAdapter<String>(this,
+            android.R.layout.simple_list_item_1, names) {
+            public View getView(int p, View v, ViewGroup parent) {
+                TextView t = (TextView) super.getView(p, v, parent);
+                t.setTextColor(Color.WHITE);
+                t.setTextSize(18);
+                t.setPadding(28, 28, 28, 28);
+                t.setBackgroundColor(Color.parseColor("#1E0633"));
+                return t;
+            }
+        };
+        list.setAdapter(adapter);
+        bottom.addView(list);
+
+        list.setOnItemClickListener((p,v,pos,id) -> {
+            status.setText("▶ " + names.get(pos));
+            player.setMediaItem(
+                MediaItem.fromUri(Uri.parse(urls.get(pos))));
+            player.prepare();
+            player.play();
+            enterFull();
+        });
+
+        enter.setOnClickListener(v -> start());
+        setContentView(root);
+    }
+
+    void enterFull() {
+        full = true;
+        top.setVisibility(View.GONE);
+        bottom.setVisibility(View.GONE);
+        playerView.setLayoutParams(
+            new LinearLayout.LayoutParams(-1, -1));
+        setRequestedOrientation(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        getWindow().addFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    void exitFull() {
+        if (!full) return;
+        full = false;
+        top.setVisibility(View.VISIBLE);
+        bottom.setVisibility(View.VISIBLE);
+        playerView.setLayoutParams(
+            new LinearLayout.LayoutParams(-1, 560));
+        setRequestedOrientation(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    }
+
+    public void onBackPressed() {
+        if (full) {
+            player.pause();
+            exitFull();
+        } else super.onBackPressed();
+    }
+
+    protected void onDestroy() {
+        super.onDestroy();
+        if (player != null) player.release();
+    }
+
+    void updateInfo() {
+        if (curUser.isEmpty()) return;
+        info.setText("🌐 Servidor: " + curServer +
+            "\n👤 Usuario: " + curUser +
+            "\n🔑 Clave: " + (showPass ? curPass : "••••••••") +
+            (showPass ? "   🙈 Ocultar" : "   👁️ Mostrar"));
+    }
+
+    TextView text(LinearLayout r, String s, int size, String color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(Color.parseColor(color));
+        t.setTypeface(null, 1);
+        r.addView(t);
+        return t;
     }
 
     EditText field(LinearLayout r, String hint) {
@@ -84,22 +181,57 @@ public class MainActivity extends Activity {
         e.setHint(hint);
         e.setHintTextColor(Color.GRAY);
         e.setTextColor(Color.WHITE);
+        e.setPadding(32, 28, 32, 28);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#1E0633"));
+        bg.setCornerRadius(28);
+        bg.setStroke(2, Color.parseColor("#7B1FA2"));
+        e.setBackground(bg);
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 10, 0, 10);
+        e.setLayoutParams(lp);
         r.addView(e);
         return e;
     }
 
-    Button button(LinearLayout r, String text) {
+    Button button(LinearLayout r, String s) {
         Button btn = new Button(this);
-        btn.setText(text);
+        btn.setText(s);
+        btn.setTextSize(19);
+        btn.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{Color.parseColor("#7B1FA2"),
+                      Color.parseColor("#FF2E88")});
+        bg.setCornerRadius(32);
+        btn.setBackground(bg);
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, 145);
+        lp.setMargins(0, 14, 0, 6);
+        btn.setLayoutParams(lp);
         r.addView(btn);
         return btn;
     }
 
+    void filter(String q) {
+        names.clear(); urls.clear();
+        q = q.toLowerCase();
+        for (int i = 0; i < allNames.size(); i++) {
+            if (allNames.get(i).toLowerCase().contains(q)) {
+                names.add(allNames.get(i));
+                urls.add(allUrls.get(i));
+            }
+        }
+        adapter.notifyDataSetChanged();
+    }
+
     String get(String url) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c =
+            (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
-        c.setRequestProperty("User-Agent", "MichiSatanNinja/1.0");
+        c.setReadTimeout(30000);
+        c.setRequestProperty("User-Agent", "MichiSatanNinja/2.0");
         BufferedReader br = new BufferedReader(
             new InputStreamReader(c.getInputStream()));
         StringBuilder sb = new StringBuilder();
@@ -108,80 +240,109 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
-    void xtream(boolean channels) {
-        base = server.getText().toString().trim().replaceAll("/+$", "");
-        usr = user.getText().toString().trim();
-        pwd = pass.getText().toString().trim();
-        if (base.isEmpty() || usr.isEmpty()) {
-            status.setText("Pon servidor y usuario, Michi");
+    String param(String query, String key) throws Exception {
+        if (query == null) return "";
+        for (String pair : query.split("&")) {
+            String[] kv = pair.split("=", 2);
+            if (kv.length == 2 && kv[0].equals(key))
+                return URLDecoder.decode(kv[1], "UTF-8");
+        }
+        return "";
+    }
+
+    void start() {
+        String link = m3u.getText().toString().trim();
+        if (link.isEmpty()) {
+            status.setText("Pega tu link M3U, Michi");
             return;
         }
-        status.setText("Chequeando... 😈");
+        prefs.edit().putString("m3u", link).apply();
+        status.setText("Descomponiendo tu lista... 😈");
+
         new Thread(() -> {
             try {
-                String api = base + "/player_api.php?username=" +
-                    URLEncoder.encode(usr, "UTF-8") + "&password=" +
-                    URLEncoder.encode(pwd, "UTF-8");
-                JSONObject info = new JSONObject(get(api))
+                URL u = new URL(link);
+                String user = param(u.getQuery(), "username");
+                String pass = param(u.getQuery(), "password");
+                int port = u.getPort();
+                String server = u.getProtocol() + "://" + u.getHost() +
+                    (port > 0 ? ":" + port : "");
+
+                if (user.isEmpty()) {
+                    loadM3u(link);
+                    return;
+                }
+
+                curServer = server;
+                curUser = user;
+                curPass = pass;
+                runOnUiThread(() -> updateInfo());
+
+                String api = server + "/player_api.php?username=" +
+                    URLEncoder.encode(user, "UTF-8") + "&password=" +
+                    URLEncoder.encode(pass, "UTF-8");
+
+                JSONObject userInfo = new JSONObject(get(api))
                     .getJSONObject("user_info");
-                String exp = info.optString("exp_date", "0");
+                String exp = userInfo.optString("exp_date", "0");
                 String fecha = exp.equals("null") || exp.equals("0")
                     ? "Sin vencimiento"
                     : new SimpleDateFormat("dd/MM/yyyy", Locale.US)
                         .format(new Date(Long.parseLong(exp) * 1000));
-                String msg = "Estado: " + info.optString("status") +
-                    "\nVence: " + fecha +
-                    "\nConexiones: " + info.optString("active_cons") +
-                    "/" + info.optString("max_connections") +
-                    "\nPrueba: " + info.optString("is_trial");
-                if (channels) {
-                    JSONArray arr = new JSONArray(
-                        get(api + "&action=get_live_streams"));
-                    names.clear(); urls.clear();
-                    for (int i = 0; i < arr.length(); i++) {
-                        JSONObject ch = arr.getJSONObject(i);
-                        names.add(ch.optString("name"));
-                        urls.add(base + "/live/" + usr + "/" + pwd +
-                            "/" + ch.optString("stream_id") + ".m3u8");
-                    }
-                }
-                runOnUiThread(() -> {
-                    status.setText(msg);
-                    adapter.notifyDataSetChanged();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() ->
-                    status.setText("❌ No responde: " + e.getMessage()));
-            }
-        }).start();
-    }
 
-    void loadM3u() {
-        String url = m3u.getText().toString().trim();
-        status.setText("Cargando M3U... 😈");
-        new Thread(() -> {
-            try {
-                String data = get(url);
-                names.clear(); urls.clear();
-                String name = "Canal";
-                for (String line : data.split("\n")) {
-                    line = line.trim();
-                    if (line.startsWith("#EXTINF")) {
-                        int i = line.lastIndexOf(",");
-                        if (i >= 0) name = line.substring(i + 1);
-                    } else if (line.startsWith("http")) {
-                        names.add(name);
-                        urls.add(line);
-                    }
+                JSONArray arr = new JSONArray(
+                    get(api + "&action=get_live_streams"));
+                ArrayList<String> n = new ArrayList<>();
+                ArrayList<String> l = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject ch = arr.getJSONObject(i);
+                    n.add("📺 " + ch.optString("name"));
+                    l.add(server + "/live/" + user + "/" + pass +
+                        "/" + ch.optString("stream_id") + ".m3u8");
                 }
+
+                String msg = "✅ " + userInfo.optString("status") +
+                    "  •  Vence " + fecha +
+                    "  •  " + userInfo.optString("active_cons") +
+                    "/" + userInfo.optString("max_connections") +
+                    " conexiones\n" + n.size() + " canales cargados";
                 runOnUiThread(() -> {
-                    status.setText("✅ " + names.size() + " canales");
-                    adapter.notifyDataSetChanged();
+                    allNames = n; allUrls = l;
+                    filter(search.getText().toString());
+                    status.setText(msg);
                 });
             } catch (Exception e) {
                 runOnUiThread(() ->
                     status.setText("❌ " + e.getMessage()));
             }
         }).start();
+    }
+
+    void loadM3u(String link) throws Exception {
+        HttpURLConnection c =
+            (HttpURLConnection) new URL(link).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        BufferedReader br = new BufferedReader(
+            new InputStreamReader(c.getInputStream()));
+        ArrayList<String> n = new ArrayList<>();
+        ArrayList<String> l = new ArrayList<>();
+        String line, name = "Canal";
+        while ((line = br.readLine()) != null && n.size() < 8000) {
+            line = line.trim();
+            if (line.startsWith("#EXTINF")) {
+                int i = line.lastIndexOf(",");
+                if (i >= 0) name = line.substring(i + 1);
+            } else if (line.startsWith("http")) {
+                n.add("📺 " + name);
+                l.add(line);
+            }
+        }
+        runOnUiThread(() -> {
+            allNames = n; allUrls = l;
+            filter("");
+            info.setText("🌐 Lista M3U directa");
+            status.setText("✅ " + n.size() + " canales");
+        });
     }
 }
