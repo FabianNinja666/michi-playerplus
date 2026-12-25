@@ -12,6 +12,8 @@ import android.view.*;
 import android.widget.*;
 import androidx.media3.common.*;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 import org.json.*;
 import java.io.*;
@@ -65,7 +67,15 @@ public class MainActivity extends Activity {
         status = text(top, "", 15, "#00E676");
         status.setPadding(0, 10, 0, 14);
 
-        player = new ExoPlayer.Builder(this).build();
+            player = new ExoPlayer.Builder(this)
+            .setMediaSourceFactory(new DefaultMediaSourceFactory(
+                new DefaultHttpDataSource.Factory()
+                    .setUserAgent("VLC/3.0.20 LibVLC/3.0.20")
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(20000)))
+            .build();
+        
         playerView = new PlayerView(this);
         playerView.setPlayer(player);
         playerView.setLayoutParams(
@@ -298,8 +308,7 @@ public class MainActivity extends Activity {
                     JSONObject ch = arr.getJSONObject(i);
                     n.add("📺 " + ch.optString("name"));
                     l.add(server + "/live/" + user + "/" + pass +
-                        "/" + ch.optString("stream_id") + ".m3u8");
-                }
+                                                "/" + ch.optString("stream_id") + ".ts");
 
                 String msg = "✅ " + userInfo.optString("status") +
                     "  •  Vence " + fecha +
