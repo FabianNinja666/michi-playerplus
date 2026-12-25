@@ -102,3 +102,109 @@ void updateInfo(){if(curUser.isEmpty())return;
 info.setText("🌐 Servidor: "+curServer+"\n👤 Usuario: "+curUser+
 "\n🔑 Clave: "+(showPass?curPass:"••••••••")+
 (showPass?"   🙈 Ocultar":"   👁️ Mostrar"));}
+TextView text(LinearLayout r,String s,int size,String color){
+TextView t=new TextView(this); t.setText(s); t.setTextSize(size);
+t.setTextColor(Color.parseColor(color)); t.setTypeface(null,1);
+r.addView(t); return t;}
+EditText field(LinearLayout r,String hint){
+EditText e=new EditText(this); e.setHint(hint);
+e.setHintTextColor(Color.GRAY); e.setTextColor(Color.WHITE);
+e.setPadding(32,28,32,28);
+GradientDrawable bg=new GradientDrawable();
+bg.setColor(Color.parseColor("#1E0633")); bg.setCornerRadius(28);
+bg.setStroke(2,Color.parseColor("#7B1FA2")); e.setBackground(bg);
+LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+lp.setMargins(0,10,0,10); e.setLayoutParams(lp);
+r.addView(e); return e;}
+Button button(LinearLayout r,String s){
+Button btn=new Button(this); btn.setText(s); btn.setTextSize(19);
+btn.setTextColor(Color.WHITE);
+GradientDrawable bg=new GradientDrawable(
+GradientDrawable.Orientation.LEFT_RIGHT,
+new int[]{Color.parseColor("#7B1FA2"),Color.parseColor("#FF2E88")});
+bg.setCornerRadius(32); btn.setBackground(bg);
+LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,145);
+lp.setMargins(0,14,0,6); btn.setLayoutParams(lp);
+r.addView(btn); return btn;}
+void filter(String q){names.clear(); urls.clear();
+q=q.toLowerCase();
+for(int i=0;i<allNames.size();i++){
+if(allNames.get(i).toLowerCase().contains(q)){
+names.add(allNames.get(i)); urls.add(allUrls.get(i));}}
+adapter.notifyDataSetChanged();}
+String get(String url)throws Exception{
+HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+c.setConnectTimeout(15000); c.setReadTimeout(30000);
+c.setRequestProperty("User-Agent","VLC/3.0.20 LibVLC/3.0.20");
+BufferedReader br=new BufferedReader(
+new InputStreamReader(c.getInputStream()));
+StringBuilder sb=new StringBuilder(); String line;
+while((line=br.readLine())!=null)sb.append(line);
+return sb.toString();}
+String param(String query,String key)throws Exception{
+if(query==null)return "";
+for(String pair:query.split("&")){
+String[] kv=pair.split("=",2);
+if(kv.length==2&&kv[0].equals(key))
+return URLDecoder.decode(kv[1],"UTF-8");}
+return "";}
+void start(){
+String link=m3u.getText().toString().trim();
+if(link.isEmpty()){status.setText("Pega tu link M3U, Michi");return;}
+prefs.edit().putString("m3u",link).apply();
+status.setText("Descomponiendo tu lista... 😈");
+new Thread(()->{try{
+URL u=new URL(link);
+String user=param(u.getQuery(),"username");
+String pass=param(u.getQuery(),"password");
+int port=u.getPort();
+String server=u.getProtocol()+"://"+u.getHost()+
+(port>0?":"+port:"");
+if(user.isEmpty()){loadM3u(link);return;}
+curServer=server; curUser=user; curPass=pass;
+runOnUiThread(()->updateInfo());
+String api=server+"/player_api.php?username="+
+URLEncoder.encode(user,"UTF-8")+"&password="+
+URLEncoder.encode(pass,"UTF-8");
+JSONObject userInfo=new JSONObject(get(api))
+.getJSONObject("user_info");
+String exp=userInfo.optString("exp_date","0");
+String fecha=exp.equals("null")||exp.equals("0")?
+"Sin vencimiento":new SimpleDateFormat("dd/MM/yyyy",Locale.US)
+.format(new Date(Long.parseLong(exp)*1000));
+JSONArray arr=new JSONArray(get(api+"&action=get_live_streams"));
+ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>();
+for(int i=0;i<arr.length();i++){
+JSONObject ch=arr.getJSONObject(i);
+n.add("📺 "+ch.optString("name"));
+l.add(server+"/live/"+user+"/"+pass+"/"+
+ch.optString("stream_id")+".ts");}
+String msg="✅ "+userInfo.optString("status")+
+"  •  Vence "+fecha+"  •  "+
+userInfo.optString("active_cons")+"/"+
+userInfo.optString("max_connections")+
+" conexiones\n"+n.size()+" canales cargados";
+runOnUiThread(()->{allNames=n;allUrls=l;
+filter(search.getText().toString());status.setText(msg);});
+}catch(Exception e){
+runOnUiThread(()->status.setText("❌ "+e.getMessage()));}
+}).start();}
+void loadM3u(String link)throws Exception{
+HttpURLConnection c=(HttpURLConnection)new URL(link).openConnection();
+c.setConnectTimeout(15000); c.setReadTimeout(30000);
+c.setRequestProperty("User-Agent","VLC/3.0.20 LibVLC/3.0.20");
+BufferedReader br=new BufferedReader(
+new InputStreamReader(c.getInputStream()));
+ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>();
+String line,name="Canal";
+while((line=br.readLine())!=null&&n.size()<8000){
+line=line.trim();
+if(line.startsWith("#EXTINF")){
+int i=line.lastIndexOf(",");
+if(i>=0)name=line.substring(i+1);}
+else if(line.startsWith("http")){
+n.add("📺 "+name); l.add(line);}}
+runOnUiThread(()->{allNames=n;allUrls=l;filter("");
+info.setText("🌐 Lista M3U directa");
+status.setText("✅ "+n.size()+" canales");});}
+}
