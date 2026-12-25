@@ -47,8 +47,8 @@ nombre.setText(prefs.getString("nombre","Michi Satán Ninja"));
 m3u=field(top,"🔗 Pega aquí tu link M3U");
 m3u.setText(prefs.getString("m3u",""));
 Button enter=button(top,"ENTRAR 🔥");
-Button img=button(top,"🖼️ IMAGEN NINJA");
-img.setOnClickListener(v->makeImage());
+Button img=button(top,"📋 COPIAR ARBOLITO NINJA");
+img.setOnClickListener(v->copyTree());
 info=text(top,"",15,"#B388FF"); info.setPadding(0,18,0,0);
 info.setOnClickListener(v->{showPass=!showPass;updateInfo();});
 status=text(top,"",15,"#00E676"); status.setPadding(0,10,0,14);
@@ -260,5 +260,22 @@ out.close();
 status.setText("✅ Imagen Ninja guardada en tu galería");
 }catch(Exception e){status.setText("Error imagen: "+e.getMessage());}
 }
+void copyTree(){
+String quien=nombre.getText().toString().trim();
+if(quien.isEmpty())quien="Michi Satán Ninja";
+prefs.edit().putString("nombre",quien).apply();
+String fecha=new SimpleDateFormat("dd/MM/yyyy").format(new Date());
+String t="╭───✦ 彡★ ɴɪɴᴊᴀ 彡★\n"
++"├● 🥷 ɴᴏᴍʙʀᴇ : "+quien+"\n"
++"├● 👑 ᴄᴏᴍᴜɴɪᴅᴀᴅ : NINJA\n"
++"├● 🏫 ᴇꜱᴄᴜᴇʟᴀ : SCHOOL NINJA\n"
++"├● 📺 ᴄᴀɴᴀʟᴇꜱ : "+allNames.size()+"\n"
++"├● 📅 ꜰᴇᴄʜᴀ : "+fecha+"\n"
++"╰───✦ 🥷 ᴀᴩᴩ ʙʏ ɴɪɴᴊᴀ 🌝";
+ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+cm.setPrimaryClip(ClipData.newPlainText("ninja",t));
+status.setText("✅ Arbolito copiado, pégalo donde quieras 🥷");
+}
+
 }
 
