@@ -42,7 +42,7 @@ ImageView portada=new ImageView(this);
 portada.setImageResource(R.drawable.portada);
 portada.setScaleType(ImageView.ScaleType.FIT_CENTER);
 portada.setAdjustViewBounds(true);
-top.addView(portada,new LinearLayout.LayoutParams(-1,-2));
+top.addView(portada,new LinearLayout.LayoutParams(-1,700));
   TextView title=text(top,"😈 MICHI SATAN NINJA 🐱",28,"#FF2E88");
 title.setGravity(Gravity.CENTER);
 TextView sub=text(top,"Pega tu lista M3U y yo hago el resto",15,"#CCCCCC");
