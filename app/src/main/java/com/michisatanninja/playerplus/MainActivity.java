@@ -44,12 +44,10 @@ TextView sub=text(top,"Pega tu lista M3U y yo hago el resto",15,"#CCCCCC");
 sub.setGravity(Gravity.CENTER); sub.setPadding(0,8,0,22);
 nombre=field(top,"🥷 ¿Quién escanea? Ej: Michi Satán Ninja");
 http://nombre.setText(prefs.getString("nombre","Michi Satán Ninja"));
-  m3u=field(top,"🔗 Pega aquí tu link M3U");
-m3u.setText(prefs.getString("m3u",""));
+m3u=field(top,"🔗 Pega aquí tu link M3U");
+http://m3u.setText(prefs.getString("m3u",""));
 Button enter=button(top,"ENTRAR 🔥");
-  Button scan=button(top,"📋 COPIAR HIT NINJA");
-http://scan.setOnClickListener(v->{if(scanText.isEmpty()){status.setText("Primero entra con tu lista, Michi");return;} http://android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE); http://cm.setPrimaryClip(android.content.ClipData.newPlainText("hit",scanText)); http://status.setText("✅ HIT copiado 😈");});
-Button img=button(top,"🖼️ IMAGEN HIT NINJA");
+Button img=button(top,"🖼️ IMAGEN NINJA");
 http://img.setOnClickListener(v->makeImage());
 info=text(top,"",15,"#B388FF"); info.setPadding(0,18,0,0);
 info.setOnClickListener(v->{showPass=!showPass;updateInfo();});
@@ -263,3 +261,4 @@ status.setText("✅ Imagen Ninja guardada en tu galería");
 }catch(Exception e){status.setText("Error imagen: "+e.getMessage());}
 }
 }
+
