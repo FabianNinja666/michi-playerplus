@@ -272,7 +272,7 @@ String t="╭───✦ 彡★ ɴɪɴᴊᴀ 彡★\n"
 +"├● 📺 ᴄᴀɴᴀʟᴇꜱ : "+allNames.size()+"\n"
 +"├● 📅 ꜰᴇᴄʜᴀ : "+fecha+"\n"
 +"╰───✦ 🥷 ᴀᴩᴩ ʙʏ ɴɪɴᴊᴀ 🌝";
-ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+http://android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
 cm.setPrimaryClip(ClipData.newPlainText("ninja",t));
 status.setText("✅ Arbolito copiado, pégalo donde quieras 🥷");
 }
