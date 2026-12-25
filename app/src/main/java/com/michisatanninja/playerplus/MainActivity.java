@@ -214,4 +214,52 @@ n.add("📺 "+name); l.add(line);}}
 runOnUiThread(()->{allNames=n;allUrls=l;filter("");
 info.setText("🌐 Lista M3U directa");
 status.setText("✅ "+n.size()+" canales");});}
+void makeImage(){
+try{
+String quien=nombre.getText().toString().trim();
+if(quien.isEmpty())quien="Michi Satán Ninja";
+prefs.edit().putString("nombre",quien).apply();
+android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(1080,1350,android.graphics.Bitmap.Config.ARGB_8888);
+android.graphics.Canvas c=new android.graphics.Canvas(b);
+android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+p.setShader(new android.graphics.LinearGradient(0,0,1080,1350,0xFF2B0A4A,0xFFFF2E88,android.graphics.Shader.TileMode.CLAMP));
+c.drawRect(0,0,1080,1350,p);
+p.setShader(null);
+p.setColor(0xFFFFFFFF);
+p.setTextAlign(android.graphics.Paint.Align.CENTER);
+p.setFakeBoldText(true);
+p.setTextSize(54);
+c.drawText("SCHOOL NINJA",540,150,p);
+p.setTextSize(quien.length()>16?52:72);
+c.drawText(quien.toUpperCase(),540,280,p);
+String fecha=new java.text.SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date());
+String[] lab={"ESCANEA","COMUNIDAD","ESCUELA","FECHA"};
+String[] val={quien,"NINJA","SCHOOL NINJA",fecha};
+int y=420;
+for(int i=0;i<4;i++){
+p.setColor(0x66000000);
+c.drawRoundRect(new android.graphics.RectF(90,y,990,y+150),35,35,p);
+p.setColor(0xFFFFD1E8);
+p.setTextAlign(android.graphics.Paint.Align.LEFT);
+p.setTextSize(38);
+c.drawText(lab[i],140,y+55,p);
+p.setColor(0xFFFFFFFF);
+p.setTextSize(52);
+c.drawText(val[i],140,y+120,p);
+y+=190;
+}
+p.setTextAlign(android.graphics.Paint.Align.CENTER);
+p.setTextSize(42);
+c.drawText("APP BY NINJA",540,1280,p);
+android.content.ContentValues cv=new android.content.ContentValues();
+cv.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"ninja-"+System.currentTimeMillis()+".png");
+cv.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png");
+cv.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/MichiPlayer");
+android.net.Uri uri=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cv);
+java.io.OutputStream out=getContentResolver().openOutputStream(uri);
+b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+out.close();
+status.setText("✅ Imagen Ninja guardada en tu galería");
+}catch(Exception e){status.setText("Error imagen: "+e.getMessage());}
+}
 }
