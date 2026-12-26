@@ -66,7 +66,7 @@ m3u.setText(prefs.getString("m3u",""));
 EditText host=field(top,"📺 Host Ej: servidor.com:8080");
 EditText userTv=field(top,"👤 Usuario");
 EditText passTv=field(top,"🔑 Clave");
-Button armar=button(top,"📺 ARMAR LINK");
+Button armar=button(top,"📺 ARMAR LINK");armar.setVisibility(View.GONE);
 armar.setOnClickListener(v->{String h=host.getText().toString().trim(); if(!h.startsWith("http"))h="http://"+h; m3u.setText(h+"/get.php?username="+userTv.getText().toString().trim()+"&password="+passTv.getText().toString().trim()+"&type=m3u_plus&output=ts"); status.setText("📺 Link armado, toca ENTRAR 🔥");});
 Button partir=button(top,"✂️ PARTIR LINK");
 partir.setOnClickListener(v->{try{String s=m3u.getText().toString().trim(); host.setText(s.substring(s.indexOf("://")+3,s.indexOf("/get.php"))); userTv.setText(s.split("username=")[1].split("&")[0]); passTv.setText(s.split("password=")[1].split("&")[0]); status.setText("✂️ Link partido en Host, Usuario y Clave");}catch(Exception e){status.setText("⚠️ Ese link no se pudo partir");}});
