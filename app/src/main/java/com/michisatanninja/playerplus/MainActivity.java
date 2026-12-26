@@ -341,7 +341,12 @@ void enterApp(ImageView portada,TextView flecha){
 entered=true;
 portada.setVisibility(View.GONE);
 flecha.setVisibility(View.GONE);
-top.setVisibility(View.VISIBLE);}
+top.setVisibility(View.VISIBLE);
+int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+String saludo=h<12?"☀️ Buenos días":h<19?"🌤️ Buenas tardes":"🌙 Buenas noches";
+status.setText(saludo+", "+prefs.getString("nombre","Ninja")+" 🥷🎬 ¡Que empiece la función!");
+top.setAlpha(0f);top.setScaleX(0.92f);top.setScaleY(0.92f);
+top.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(1400).start();}
 String sha256(String s)throws Exception{
 byte[] d=java.security.MessageDigest.getInstance("SHA-256")
 .digest(s.getBytes("UTF-8"));
