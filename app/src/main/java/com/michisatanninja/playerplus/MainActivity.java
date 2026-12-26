@@ -30,7 +30,7 @@ ArrayList<String> allNames=new ArrayList<>(),allUrls=new ArrayList<>();
 ArrayAdapter<String> adapter; SharedPreferences prefs;
 String curServer="",curUser="",curPass="";
 String scanText="",scanImgInfo="";
-boolean showPass=false,full=false;
+boolean showPass=false,full=false,entered=false;
 protected void onCreate(Bundle b){
 super.onCreate(b);
 prefs=getSharedPreferences("michi",MODE_PRIVATE);
@@ -52,7 +52,7 @@ flecha.setTextColor(Color.parseColor("#FF2E9A"));
 flecha.setGravity(Gravity.CENTER);
 root.addView(flecha);
 top.setVisibility(android.view.View.GONE);
-flecha.setOnClickListener(v->{portada.setVisibility(android.view.View.GONE);flecha.setVisibility(android.view.View.GONE);top.setVisibility(android.view.View.VISIBLE);});
+flecha.setOnClickListener(v->{entered=true;portada.setVisibility(android.view.View.GONE);flecha.setVisibility(android.view.View.GONE);top.setVisibility(android.view.View.VISIBLE);});
 TextView title=text(top,"😈 MICHI SATAN NINJA 🐱",28,"#FF2E88");
 title.setGravity(Gravity.CENTER);
 TextView sub=text(top,"Pega tu lista M3U y yo hago el resto",15,"#CCCCCC");
@@ -114,12 +114,14 @@ playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
 void exitFull(){if(!full)return; full=false;
-top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE);
+bottom.setVisibility(View.VISIBLE);
+if(allNames.isEmpty())top.setVisibility(View.VISIBLE);
 playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,560));
 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);}
 public void onBackPressed(){
 if(full){player.pause();exitFull();}
 else if(multi.getVisibility()==View.VISIBLE)showMain();
+else if(entered&&top.getVisibility()==View.GONE)top.setVisibility(View.VISIBLE);
 else super.onBackPressed();}
 protected void onDestroy(){super.onDestroy();
 if(player!=null)player.release();}
@@ -171,4 +173,60 @@ if(query==null)return "";
 for(String pair:query.split("&")){
 String[] kv=pair.split("=",2);
 if(kv.length==2&&kv[0].equals(key))
-return URLDecoder.decode(kv
+return URLDecoder.decode(kv[1],"UTF-8");}
+return "";}
+void start(){
+String link=m3u.getText().toString().trim();
+if(link.isEmpty()){status.setText("Pega tu link M3U, Michi");return;}
+prefs.edit().putString("m3u",link).apply();
+status.setText("Descomponiendo tu lista... 😈");
+new Thread(()->{try{
+URL u=new URL(link);
+String user=param(u.getQuery(),"username");
+String pass=param(u.getQuery(),"password");
+int port=u.getPort();
+String server=u.getProtocol()+"://"+u.getHost()+
+(port>0?":"+port:"");
+if(user.isEmpty()){loadM3u(link);return;}
+curServer=server; curUser=user; curPass=pass;
+runOnUiThread(()->updateInfo());
+String api=server+"/player_api.php?username="+
+URLEncoder.encode(user,"UTF-8")+"&password="+
+URLEncoder.encode(pass,"UTF-8");
+JSONObject userInfo=new JSONObject(get(api))
+.getJSONObject("user_info");
+String exp=userInfo.optString("exp_date","0");
+String fecha=exp.equals("null")||exp.equals("0")?
+"Sin vencimiento":new SimpleDateFormat("dd/MM/yyyy",Locale.US)
+.format(new Date(Long.parseLong(exp)*1000));
+JSONArray arr=new JSONArray(get(api+"&action=get_live_streams"));
+ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>();
+for(int i=0;i<arr.length();i++){
+JSONObject ch=arr.getJSONObject(i);
+n.add("📺 "+ch.optString("name"));
+l.add(server+"/live/"+user+"/"+pass+"/"+
+ch.optString("stream_id")+".ts");}
+String msg="✅ "+userInfo.optString("status")+
+"  •  Vence "+fecha+"  •  "+
+userInfo.optString("active_cons")+"/"+
+userInfo.optString("max_connections")+
+" conexiones\n"+n.size()+" canales cargados";
+runOnUiThread(()->{allNames=n;allUrls=l;
+search.setText("");filter("");status.setText(msg);
+top.setVisibility(View.GONE);});
+}catch(Exception e){
+runOnUiThread(()->status.setText("❌ "+e.getMessage()));}
+}).start();}
+void loadM3u(String link)throws Exception{
+HttpURLConnection c=(HttpURLConnection)new URL(link).openConnection();
+c.setConnectTimeout(15000); c.setReadTimeout(30000);
+c.setRequestProperty("User-Agent","VLC/3.0.20 LibVLC/3.0.20");
+BufferedReader br=new BufferedReader(
+new InputStreamReader(c.getInputStream()));
+ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>();
+String line,name="Canal";
+while((line=br.readLine())!=null&&n.size()<8000){
+line=line.trim();
+if(line.startsWith("#EXTINF")){
+int i=line.lastIndexOf(",");
+if(i>=
