@@ -257,7 +257,7 @@ runOnUiThread(()->{allNames=n;allUrls=l;
 search.setText("");filter("");
 info.setText("🌐 Lista M3U directa");
 status.setText("✅ "+n.size()+" canales");
-sc.setVisibility(View.GONE);playerView.setVisibility(View.VISIBLE);bottom.setVisibility(View.VISIBLE);});
+sc.setVisibility(View.GONE);playerView.setVisibility(View.VISIBLE);bottom.setVisibility(View.VISIBLE);});}
 void copyTree(){
 String quien=nombre.getText().toString().trim();
 if(quien.isEmpty())quien="Michi Satán Ninja";
