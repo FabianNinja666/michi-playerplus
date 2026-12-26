@@ -23,6 +23,10 @@ public class MainActivity extends Activity {
 EditText m3u,search,nombre; TextView status,info; ListView list;
 PlayerView playerView; ExoPlayer player;
 LinearLayout top,bottom;
+ScrollView multiScroll; LinearLayout multi;
+EditText[] listas=new EditText[5];
+TextView[] resultados=new TextView[5];
+boolean[] listaOk=new boolean[5];
 ArrayList<String> names=new ArrayList<>(),urls=new ArrayList<>();
 ArrayList<String> allNames=new ArrayList<>(),allUrls=new ArrayList<>();
 ArrayAdapter<String> adapter; SharedPreferences prefs;
@@ -60,11 +64,43 @@ nombre.setText(prefs.getString("nombre","Michi Satán Ninja"));
 m3u=field(top,"🔗 Pega aquí tu link M3U");
 m3u.setText(prefs.getString("m3u",""));
 Button enter=button(top,"ENTRAR 🔥");
+Button multiBtn=button(top,"🔥 PROBAR 5 LISTAS");
 Button img=button(top,"📋 COPIAR ARBOLITO NINJA");
 img.setOnClickListener(v->copyTree());
 info=text(top,"",15,"#B388FF"); info.setPadding(0,18,0,0);
 info.setOnClickListener(v->{showPass=!showPass;updateInfo();});
 status=text(top,"",15,"#00E676"); status.setPadding(0,10,0,14);
+// ===== PRESENTACION 3: 5 LISTAS =====
+multiScroll=new ScrollView(this);
+multiScroll.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+multi=new LinearLayout(this);
+multi.setOrientation(LinearLayout.VERTICAL);
+multi.setPadding(42,44,42,40);
+multiScroll.addView(multi);
+root.addView(multiScroll);
+multiScroll.setVisibility(View.GONE);
+TextView mt=text(multi,"🔥 5 LISTAS DE UN SOLO PORRAZO",24,"#FF2E88");
+mt.setGravity(Gravity.CENTER);
+TextView ms=text(multi,"Pega tus listas, pruébalas y toca la que salga en verde 🟢",15,"#CCCCCC");
+ms.setGravity(Gravity.CENTER); ms.setPadding(0,8,0,22);
+for(int i=0;i<5;i++){
+final int idx=i;
+listas[i]=field(multi,"🔗 Lista "+(i+1));
+listas[i].setText(prefs.getString("lista"+i,""));
+resultados[i]=text(multi,"⚪ Sin probar",16,"#AAAAAA");
+resultados[i].setPadding(10,4,10,16);
+resultados[i].setOnClickListener(v->{
+if(listaOk[idx]){
+m3u.setText(listas[idx].getText().toString().trim());
+hideMulti(); start();
+}});
+}
+Button probar=button(multi,"⚡ PROBAR TODAS");
+Button volver=button(multi,"⬅ VOLVER");
+probar.setOnClickListener(v->probarTodas());
+volver.setOnClickListener(v->hideMulti());
+multiBtn.setOnClickListener(v->showMulti());
+// ===== FIN PRESENTACION 3 =====
 player=new ExoPlayer.Builder(this).setMediaSourceFactory(
 new DefaultMediaSourceFactory(new DefaultHttpDataSource.Factory()
 .setUserAgent("VLC/3.0.20 LibVLC/3.0.20")
@@ -103,6 +139,78 @@ player.setMediaItem(MediaItem.fromUri(Uri.parse(urls.get(pos))));
 player.prepare(); player.play(); enterFull();});
 enter.setOnClickListener(v->start());
 setContentView(root);}
+void showMulti(){
+top.setVisibility(View.GONE);
+playerView.setVisibility(View.GONE);
+bottom.setVisibility(View.GONE);
+multiScroll.setVisibility(View.VISIBLE);}
+void hideMulti(){
+multiScroll.setVisibility(View.GONE);
+top.setVisibility(View.VISIBLE);
+playerView.setVisibility(View.VISIBLE);
+bottom.setVisibility(View.VISIBLE);}
+void probarTodas(){
+SharedPreferences.Editor ed=prefs.edit();
+for(int i=0;i<5;i++){
+ed.putString("lista"+i,listas[i].getText().toString().trim());
+listaOk[i]=false;
+resultados[i].setText("⚪ En espera...");
+resultados[i].setTextColor(Color.parseColor("#AAAAAA"));}
+ed.apply();
+new Thread(()->{
+for(int i=0;i<5;i++){
+final int idx=i;
+String link=listas[i].getText().toString().trim();
+if(link.isEmpty()){
+runOnUiThread(()->resultados[idx].setText("⚪ Vacía"));
+continue;}
+runOnUiThread(()->{
+resultados[idx].setText("⏳ Probando lista "+(idx+1)+"...");
+resultados[idx].setTextColor(Color.parseColor("#FFD54F"));});
+try{
+String r=testOne(link);
+listaOk[idx]=true;
+runOnUiThread(()->{
+resultados[idx].setText("🟢 "+r+"  👆 Toca para entrar");
+resultados[idx].setTextColor(Color.parseColor("#00E676"));});
+}catch(Exception e){
+runOnUiThread(()->{
+resultados[idx].setText("🔴 No responde / vencida");
+resultados[idx].setTextColor(Color.parseColor("#FF5252"));});
+}
+try{Thread.sleep(800);}catch(Exception ignored){}
+}
+}).start();}
+String testOne(String link)throws Exception{
+URL u=new URL(link);
+String user=param(u.getQuery(),"username");
+String pass=param(u.getQuery(),"password");
+int port=u.getPort();
+String server=u.getProtocol()+"://"+u.getHost()+(port>0?":"+port:"");
+if(user.isEmpty()){
+HttpURLConnection c=(HttpURLConnection)u.openConnection();
+c.setConnectTimeout(12000); c.setReadTimeout(20000);
+c.setRequestProperty("User-Agent","VLC/3.0.20 LibVLC/3.0.20");
+BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream()));
+String line; int count=0,lines=0;
+while((line=br.readLine())!=null&&lines<20000){
+lines++; if(line.startsWith("#EXTINF"))count++;}
+br.close();
+if(count==0)throw new Exception("sin canales");
+return "Activa • "+count+" canales";}
+String api=server+"/player_api.php?username="+
+URLEncoder.encode(user,"UTF-8")+"&password="+
+URLEncoder.encode(pass,"UTF-8");
+JSONObject ui=new JSONObject(get(api)).getJSONObject("user_info");
+if(ui.optInt("auth",0)!=1)throw new Exception("sin acceso");
+String st=ui.optString("status","");
+if(!st.equalsIgnoreCase("Active"))throw new Exception(st);
+String exp=ui.optString("exp_date","0");
+String fecha=exp.equals("null")||exp.equals("0")?
+"Sin vencimiento":new SimpleDateFormat("dd/MM/yyyy",Locale.US)
+.format(new Date(Long.parseLong(exp)*1000));
+return "Activa • Vence "+fecha+" • "+
+ui.optString("active_cons")+"/"+ui.optString("max_connections")+" conexiones";}
 void enterFull(){full=true;
 top.setVisibility(View.GONE); bottom.setVisibility(View.GONE);
 playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
@@ -113,7 +221,8 @@ top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE);
 playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,560));
 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);}
 public void onBackPressed(){
-if(full){player.pause();exitFull();}else super.onBackPressed();}
+if(multiScroll.getVisibility()==View.VISIBLE){hideMulti();}
+else if(full){player.pause();exitFull();}else super.onBackPressed();}
 protected void onDestroy(){super.onDestroy();
 if(player!=null)player.release();}
 void updateInfo(){if(curUser.isEmpty())return;
@@ -291,4 +400,3 @@ status.setText("✅ Arbolito copiado, pégalo donde quieras 🥷");
 }
 
 }
-
