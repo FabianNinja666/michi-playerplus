@@ -127,21 +127,21 @@ adapter.notifyDataSetChanged();return true;});
 enter.setOnClickListener(v->start());
 buildMulti(root);
 multiBtn.setOnClickListener(v->showMulti());
-setContentView(root);}
-void enterFull(){full=true;
-top.setVisibility(View.GONE); bottom.setVisibility(View.GONE);
-playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
-setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+ScrollView sc=new ScrollView(this); root.removeView(top); sc.addView(top); root.addView(sc,0,new LinearLayout.LayoutParams(-1,0,1)); setContentView(root);
+
+void enterFull(){full=true; entered=true; root.getChildAt(0).setVisibility(View.GONE); bottom.setVisibility(View.GONE); if(playerView.getParent()==null)root.addView(playerView); playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1)); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); getWindow().addFlags(1024); if(getSupportActionBar()!=null)getSupportActionBar().hide();}
+
+
+
 void exitFull(){if(!full)return; full=false;
 bottom.setVisibility(View.VISIBLE);
-if(allNames.isEmpty())top.setVisibility(View.VISIBLE);
+if(allNames.isEmpty())root.getChildAt(0).setVisibility(View.VISIBLE);
 playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,560));
 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);}
 public void onBackPressed(){
 if(full){player.pause();exitFull();}
 else if(multi.getVisibility()==View.VISIBLE)showMain();
-else if(entered&&top.getVisibility()==View.GONE)top.setVisibility(View.VISIBLE);
+else if(entered&&top.getVisibility()==View.GONE)root.getChildAt(0).setVisibility(View.VISIBLE);
 else super.onBackPressed();}
 protected void onDestroy(){super.onDestroy();
 if(player!=null)player.release();}
