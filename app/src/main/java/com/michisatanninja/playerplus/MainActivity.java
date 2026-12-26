@@ -96,7 +96,8 @@ bottom.setOrientation(LinearLayout.VERTICAL);
 bottom.setPadding(42,10,42,30);
 bottom.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
 root.addView(bottom);
-search=field(bottom,"🔎 Buscar canal...");
+playerView.setVisibility(View.GONE);bottom.setVisibility(View.GONE);
+  search=field(bottom,"🔎 Buscar canal...");
 search.addTextChangedListener(new TextWatcher(){
 public void afterTextChanged(Editable e){filter(e.toString());}
 public void beforeTextChanged(CharSequence s,int a,int b,int c){}
@@ -233,7 +234,7 @@ userInfo.optString("max_connections")+
 " conexiones\n"+n.size()+" canales cargados";
 runOnUiThread(()->{allNames=n;allUrls=l;
 search.setText("");filter("");status.setText(msg);
-sc.setVisibility(View.GONE);});
+sc.setVisibility(View.GONE);playerView.setVisibility(View.VISIBLE);bottom.setVisibility(View.VISIBLE);});
 }catch(Exception e){
 runOnUiThread(()->status.setText("❌ "+e.getMessage()));}
 }).start();}
@@ -256,7 +257,7 @@ runOnUiThread(()->{allNames=n;allUrls=l;
 search.setText("");filter("");
 info.setText("🌐 Lista M3U directa");
 status.setText("✅ "+n.size()+" canales");
-sc.setVisibility(View.GONE);});}
+sc.setVisibility(View.GONE);playerView.setVisibility(View.VISIBLE);bottom.setVisibility(View.VISIBLE);});
 void copyTree(){
 String quien=nombre.getText().toString().trim();
 if(quien.isEmpty())quien="Michi Satán Ninja";
