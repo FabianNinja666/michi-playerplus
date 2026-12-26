@@ -31,9 +31,11 @@ ArrayAdapter<String> adapter; SharedPreferences prefs;
 String curServer="",curUser="",curPass="";
 String scanText="",scanImgInfo="";
 boolean showPass=false,full=false,entered=false;
+  java.util.HashSet<String> favs=new java.util.HashSet<>();
 protected void onCreate(Bundle b){
 super.onCreate(b);
 prefs=getSharedPreferences("michi",MODE_PRIVATE);
+  String fv=prefs.getString("favs","");if(!fv.isEmpty())favs.addAll(java.util.Arrays.asList(fv.split("\n")));
 LinearLayout root=new LinearLayout(this);
 root.setOrientation(LinearLayout.VERTICAL);
 root.setBackgroundColor(Color.parseColor("#000000"));
@@ -96,7 +98,8 @@ adapter=new ArrayAdapter<String>(this,
 android.R.layout.simple_list_item_1,names){
 public View getView(int p,View v,ViewGroup parent){
 TextView t=(TextView)super.getView(p,v,parent);
-t.setTextColor(Color.WHITE); t.setTextSize(18);
+t.setText((p<urls.size()&&favs.contains(urls.get(p))?"⭐ ":"")+names.get(p));
+  t.setTextColor(Color.WHITE); t.setTextSize(18);
 t.setPadding(28,28,28,28);
 t.setBackgroundColor(Color.parseColor("#1E0633")); return t;}};
 list.setAdapter(adapter); bottom.addView(list);
@@ -104,6 +107,13 @@ list.setOnItemClickListener((p,v,pos,id)->{
 status.setText("▶ "+names.get(pos));
 player.setMediaItem(MediaItem.fromUri(Uri.parse(urls.get(pos))));
 player.prepare(); player.play(); enterFull();});
+  list.setOnItemLongClickListener((p,v,pos,id)->{
+String u=urls.get(pos);
+if(favs.contains(u)){favs.remove(u);Toast.makeText(this,"☆ Quitado de favoritos",Toast.LENGTH_SHORT).show();}
+else{favs.add(u);Toast.makeText(this,"⭐ ¡Favorito!",Toast.LENGTH_SHORT).show();}
+prefs.edit().putString("favs",String.join("\n",favs)).apply();
+adapter.notifyDataSetChanged();return true;});
+  
 enter.setOnClickListener(v->start());
 buildMulti(root);
 multiBtn.setOnClickListener(v->showMulti());
@@ -156,7 +166,7 @@ r.addView(btn); return btn;}
 void filter(String q){names.clear(); urls.clear();
 q=q.toLowerCase();
 for(int i=0;i<allNames.size();i++){
-if(allNames.get(i).toLowerCase().contains(q)){
+if(q.contains("⭐")?favs.contains(allUrls.get(i)):allNames.get(i).toLowerCase().contains(q)){
 names.add(allNames.get(i)); urls.add(allUrls.get(i));}}
 adapter.notifyDataSetChanged();}
 String get(String url)throws Exception{
