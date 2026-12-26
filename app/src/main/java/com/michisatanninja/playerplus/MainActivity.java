@@ -22,7 +22,7 @@ import java.util.*;
 public class MainActivity extends Activity {
 EditText m3u,search,nombre; TextView status,info; ListView list;
 PlayerView playerView; ExoPlayer player;
-LinearLayout top,bottom,multi;
+LinearLayout top,bottom,multi,root; ScrollView sc;
 EditText[] multiFields=new EditText[5];
 TextView[] multiStatus=new TextView[5];
 ArrayList<String> names=new ArrayList<>(),urls=new ArrayList<>();
@@ -36,7 +36,7 @@ protected void onCreate(Bundle b){
 super.onCreate(b);
 prefs=getSharedPreferences("michi",MODE_PRIVATE);
   String fv=prefs.getString("favs","");if(!fv.isEmpty())favs.addAll(java.util.Arrays.asList(fv.split("\n")));
-LinearLayout root=new LinearLayout(this);
+root=new LinearLayout(this);
 root.setOrientation(LinearLayout.VERTICAL);
 root.setBackgroundColor(Color.parseColor("#000000"));
 top=new LinearLayout(this);
@@ -127,7 +127,7 @@ adapter.notifyDataSetChanged();return true;});
 enter.setOnClickListener(v->start());
 buildMulti(root);
 multiBtn.setOnClickListener(v->showMulti());
-ScrollView sc=new ScrollView(this); root.removeView(top); sc.addView(top); root.addView(sc,0,new LinearLayout.LayoutParams(-1,0,1)); setContentView(root);
+sc=new ScrollView(this); root.removeView(top); top.setVisibility(View.VISIBLE); sc.addView(top); sc.setVisibility(View.GONE); root.addView(sc,0,new LinearLayout.LayoutParams(-1,0,1)); setContentView(root);}
 
 void enterFull(){full=true; entered=true; root.getChildAt(0).setVisibility(View.GONE); bottom.setVisibility(View.GONE); if(playerView.getParent()==null)root.addView(playerView); playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1)); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); getWindow().addFlags(1024); if(getSupportActionBar()!=null)getSupportActionBar().hide();}
 
@@ -141,7 +141,7 @@ setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);}
 public void onBackPressed(){
 if(full){player.pause();exitFull();}
 else if(multi.getVisibility()==View.VISIBLE)showMain();
-else if(entered&&top.getVisibility()==View.GONE)root.getChildAt(0).setVisibility(View.VISIBLE);
+else if(entered&&sc.getVisibility()==View.GONE)root.getChildAt(0).setVisibility(View.VISIBLE);
 else super.onBackPressed();}
 protected void onDestroy(){super.onDestroy();
 if(player!=null)player.release();}
@@ -233,7 +233,7 @@ userInfo.optString("max_connections")+
 " conexiones\n"+n.size()+" canales cargados";
 runOnUiThread(()->{allNames=n;allUrls=l;
 search.setText("");filter("");status.setText(msg);
-top.setVisibility(View.GONE);});
+sc.setVisibility(View.GONE);});
 }catch(Exception e){
 runOnUiThread(()->status.setText("❌ "+e.getMessage()));}
 }).start();}
@@ -256,7 +256,7 @@ runOnUiThread(()->{allNames=n;allUrls=l;
 search.setText("");filter("");
 info.setText("🌐 Lista M3U directa");
 status.setText("✅ "+n.size()+" canales");
-top.setVisibility(View.GONE);});}
+sc.setVisibility(View.GONE);});}
 void copyTree(){
 String quien=nombre.getText().toString().trim();
 if(quien.isEmpty())quien="Michi Satán Ninja";
@@ -298,13 +298,13 @@ test.setOnClickListener(v->testAll());
 Button back=button(multi,"⬅ VOLVER");
 back.setOnClickListener(v->showMain());}
 void showMulti(){
-top.setVisibility(View.GONE);
+sc.setVisibility(View.GONE);
 playerView.setVisibility(View.GONE);
 bottom.setVisibility(View.GONE);
 multi.setVisibility(View.VISIBLE);}
 void showMain(){
 multi.setVisibility(View.GONE);
-top.setVisibility(View.VISIBLE);
+sc.setVisibility(View.VISIBLE);
 playerView.setVisibility(View.VISIBLE);
 bottom.setVisibility(View.VISIBLE);}
 void testAll(){
@@ -351,7 +351,7 @@ void enterApp(ImageView portada,TextView flecha){
 entered=true;
 portada.setVisibility(View.GONE);
 flecha.setVisibility(View.GONE);
-top.setVisibility(View.VISIBLE);
+sc.setVisibility(View.VISIBLE);
 int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
 String saludo=h<12?"☀️ Buenos días":h<19?"🌤️ Buenas tardes":"🌙 Buenas noches";
 status.setText(saludo+", "+prefs.getString("nombre","Ninja")+" 🥷🎬 ¡Que empiece la función!");
