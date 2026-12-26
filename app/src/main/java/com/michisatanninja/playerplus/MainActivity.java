@@ -52,7 +52,7 @@ flecha.setTextColor(Color.parseColor("#FF2E9A"));
 flecha.setGravity(Gravity.CENTER);
 root.addView(flecha);
 top.setVisibility(android.view.View.GONE);
-flecha.setOnClickListener(v->{entered=true;portada.setVisibility(android.view.View.GONE);flecha.setVisibility(android.view.View.GONE);top.setVisibility(android.view.View.VISIBLE);});
+flecha.setOnClickListener(v->checkKey(portada,flecha));
 TextView title=text(top,"😈 MICHI SATAN NINJA 🐱",28,"#FF2E88");
 title.setGravity(Gravity.CENTER);
 TextView sub=text(top,"Pega tu lista M3U y yo hago el resto",15,"#CCCCCC");
@@ -253,7 +253,7 @@ android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemS
 cm.setPrimaryClip(ClipData.newPlainText("ninja",t));
 status.setText("✅ Arbolito copiado, pégalo donde quieras 🥷");
 }
-void buildMulti(LinearLayout root){
+  void buildMulti(LinearLayout root){
 multi=new LinearLayout(this);
 multi.setOrientation(LinearLayout.VERTICAL);
 multi.setPadding(42,44,42,30);
@@ -301,7 +301,7 @@ runOnUiThread(()->multiStatus[idx].setText("⏳ Probando..."));
 String r=testOne(links[i]);
 runOnUiThread(()->multiStatus[idx].setText(r));}
 }).start();}
-String testOne(String link){
+  String testOne(String link){
 try{
 URL u=new URL(link);
 String user=param(u.getQuery(),"username");
@@ -327,4 +327,49 @@ new SimpleDateFormat("dd/MM/yyyy",Locale.US)
 int count=new JSONArray(get(api+"&action=get_live_streams")).length();
 return "🟢 Activa • "+count+" canales • vence "+fecha+" • toca para entrar";
 }catch(Exception e){return "🔴 No responde";}}
+void enterApp(ImageView portada,TextView flecha){
+entered=true;
+portada.setVisibility(View.GONE);
+flecha.setVisibility(View.GONE);
+top.setVisibility(View.VISIBLE);}
+String sha256(String s)throws Exception{
+byte[] d=java.security.MessageDigest.getInstance("SHA-256")
+.digest(s.getBytes("UTF-8"));
+StringBuilder sb=new StringBuilder();
+for(byte x:d)sb.append(String.format("%02x",x));
+return sb.toString();}
+  void checkKey(ImageView portada,TextView flecha){
+new Thread(()->{
+String remote="";
+try{remote=get("https://raw.githubusercontent.com/FabianNinja666/michi-playerplus/main/clave.txt?t="+System.currentTimeMillis()).trim().toLowerCase();}
+catch(Exception e){}
+final String r=remote;
+String saved=prefs.getString("claveHash","");
+runOnUiThread(()->{
+if(!r.isEmpty()&&r.equals(saved))enterApp(portada,flecha);
+else if(r.isEmpty()&&!saved.isEmpty())enterApp(portada,flecha);
+else askKey(portada,flecha,r);});
+}).start();}
+void askKey(ImageView portada,TextView flecha,String remote){
+EditText input=new EditText(this);
+input.setHint("🔒 Clave NINJA");
+input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+input.setTextColor(Color.WHITE);
+input.setHintTextColor(Color.GRAY);
+new android.app.AlertDialog.Builder(this)
+.setTitle("🥷 CLAVE NINJA")
+.setMessage(remote.isEmpty()?"Sin internet no puedo verificar la clave 🌚":"Pídele la clave a Michi Satán Ninja 🌝")
+.setView(input)
+.setCancelable(false)
+.setPositiveButton("ENTRAR 🔥",(d,w)->{
+try{
+String h=sha256(input.getText().toString().trim());
+if(!remote.isEmpty()&&h.equals(remote)){
+prefs.edit().putString("claveHash",h).apply();
+enterApp(portada,flecha);}
+else{
+Toast.makeText(this,"❌ Clave incorrecta, Ninja",Toast.LENGTH_LONG).show();
+askKey(portada,flecha,remote);}
+}catch(Exception e){askKey(portada,flecha,remote);}})
+.show();}
 }
