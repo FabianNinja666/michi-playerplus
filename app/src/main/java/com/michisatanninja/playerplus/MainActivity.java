@@ -229,4 +229,102 @@ while((line=br.readLine())!=null&&n.size()<8000){
 line=line.trim();
 if(line.startsWith("#EXTINF")){
 int i=line.lastIndexOf(",");
-if(i>=
+if(i>=0)name=line.substring(i+1);}
+else if(line.startsWith("http")){
+n.add("📺 "+name); l.add(line);}}
+runOnUiThread(()->{allNames=n;allUrls=l;
+search.setText("");filter("");
+info.setText("🌐 Lista M3U directa");
+status.setText("✅ "+n.size()+" canales");
+top.setVisibility(View.GONE);});}
+void copyTree(){
+String quien=nombre.getText().toString().trim();
+if(quien.isEmpty())quien="Michi Satán Ninja";
+prefs.edit().putString("nombre",quien).apply();
+String fecha=new SimpleDateFormat("dd/MM/yyyy").format(new Date());
+String t="╭───✦ 彡★ ɴɪɴᴊᴀ 彡★\n"
++"├● 🥷 ɴᴏᴍʙʀᴇ : "+quien+"\n"
++"├● 👑 ᴄᴏᴍᴜɴɪᴅᴀᴅ : NINJA\n"
++"├● 🏫 ᴇꜱᴄᴜᴇʟᴀ : SCHOOL NINJA\n"
++"├● 📺 ᴄᴀɴᴀʟᴇꜱ : "+allNames.size()+"\n"
++"├● 📅 ꜰᴇᴄʜᴀ : "+fecha+"\n"
++"╰───✦ 🥷 ᴀᴩᴩ ʙʏ ɴɪɴᴊᴀ 🌝";
+android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+cm.setPrimaryClip(ClipData.newPlainText("ninja",t));
+status.setText("✅ Arbolito copiado, pégalo donde quieras 🥷");
+}
+void buildMulti(LinearLayout root){
+multi=new LinearLayout(this);
+multi.setOrientation(LinearLayout.VERTICAL);
+multi.setPadding(42,44,42,30);
+multi.setVisibility(View.GONE);
+root.addView(multi,new LinearLayout.LayoutParams(-1,0,1));
+TextView t=text(multi,"🔥 5 LISTAS DE UN PORRAZO",24,"#FF2E88");
+t.setGravity(Gravity.CENTER);
+TextView s=text(multi,"Pega tus listas y toca PROBAR TODAS.\nToca un resultado 🟢 para entrar con esa lista.",14,"#CCCCCC");
+s.setGravity(Gravity.CENTER); s.setPadding(0,8,0,16);
+for(int i=0;i<5;i++){
+multiFields[i]=field(multi,"🔗 Lista "+(i+1));
+multiFields[i].setText(prefs.getString("multi"+i,""));
+multiStatus[i]=text(multi,"⚪ Sin probar",15,"#CCCCCC");
+multiStatus[i].setPadding(10,4,10,14);
+final int idx=i;
+multiStatus[i].setOnClickListener(v->{
+String link=multiFields[idx].getText().toString().trim();
+if(link.isEmpty())return;
+m3u.setText(link); showMain(); start();});}
+Button test=button(multi,"⚡ PROBAR TODAS");
+test.setOnClickListener(v->testAll());
+Button back=button(multi,"⬅ VOLVER");
+back.setOnClickListener(v->showMain());}
+void showMulti(){
+top.setVisibility(View.GONE);
+playerView.setVisibility(View.GONE);
+bottom.setVisibility(View.GONE);
+multi.setVisibility(View.VISIBLE);}
+void showMain(){
+multi.setVisibility(View.GONE);
+top.setVisibility(View.VISIBLE);
+playerView.setVisibility(View.VISIBLE);
+bottom.setVisibility(View.VISIBLE);}
+void testAll(){
+String[] links=new String[5];
+for(int i=0;i<5;i++){
+links[i]=multiFields[i].getText().toString().trim();
+prefs.edit().putString("multi"+i,links[i]).apply();
+multiStatus[i].setText(links[i].isEmpty()?"⚪ Vacía":"⏳ Esperando...");}
+new Thread(()->{
+for(int i=0;i<5;i++){
+if(links[i].isEmpty())continue;
+final int idx=i;
+runOnUiThread(()->multiStatus[idx].setText("⏳ Probando..."));
+String r=testOne(links[i]);
+runOnUiThread(()->multiStatus[idx].setText(r));}
+}).start();}
+String testOne(String link){
+try{
+URL u=new URL(link);
+String user=param(u.getQuery(),"username");
+String pass=param(u.getQuery(),"password");
+if(user.isEmpty()){
+String body=get(link);
+int count=0,from=0;
+while((from=body.indexOf("#EXTINF",from))>=0){count++;from+=7;}
+return count>0?"🟢 Activa • "+count+" canales • toca para entrar":"🔴 Sin canales";}
+int port=u.getPort();
+String server=u.getProtocol()+"://"+u.getHost()+(port>0?":"+port:"");
+String api=server+"/player_api.php?username="+
+URLEncoder.encode(user,"UTF-8")+"&password="+
+URLEncoder.encode(pass,"UTF-8");
+JSONObject info=new JSONObject(get(api)).getJSONObject("user_info");
+String st=info.optString("status","");
+if(!st.equalsIgnoreCase("Active"))
+return "🔴 "+(st.isEmpty()?"No activa":st);
+String exp=info.optString("exp_date","0");
+String fecha=exp.equals("null")||exp.equals("0")?"sin vencimiento":
+new SimpleDateFormat("dd/MM/yyyy",Locale.US)
+.format(new Date(Long.parseLong(exp)*1000));
+int count=new JSONArray(get(api+"&action=get_live_streams")).length();
+return "🟢 Activa • "+count+" canales • vence "+fecha+" • toca para entrar";
+}catch(Exception e){return "🔴 No responde";}}
+}
