@@ -40,7 +40,7 @@ top.setOrientation(LinearLayout.VERTICAL);
 top.setPadding(42,44,42,10); root.addView(top);
 ImageView portada=new ImageView(this);
 portada.setImageResource(R.drawable.portada);
-portada.setScaleType(ImageView.ScaleType.`CENTER_CROP`);
+portada.setScaleType(ImageView.ScaleType.CENTER_CROP);
 portada.setAdjustViewBounds(false);
 root.addView(portada,new LinearLayout.LayoutParams(-1,1500));
   TextView flecha=new TextView(this);
