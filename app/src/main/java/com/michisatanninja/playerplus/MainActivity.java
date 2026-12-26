@@ -353,7 +353,7 @@ else askKey(portada,flecha,r);});
 void askKey(ImageView portada,TextView flecha,String remote){
 EditText input=new EditText(this);
 input.setHint("🔒 Clave NINJA");
-input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 input.setTextColor(Color.WHITE);
 input.setHintTextColor(Color.GRAY);
 new android.app.AlertDialog.Builder(this)
