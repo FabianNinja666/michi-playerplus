@@ -129,7 +129,7 @@ buildMulti(root);
 multiBtn.setOnClickListener(v->showMulti());
 sc=new ScrollView(this); root.removeView(top); top.setVisibility(View.VISIBLE); sc.addView(top); sc.setVisibility(View.GONE); root.addView(sc,0,new LinearLayout.LayoutParams(-1,0,1)); setContentView(root);}
 
-void enterFull(){full=true; entered=true; root.getChildAt(0).setVisibility(View.GONE); bottom.setVisibility(View.GONE); if(playerView.getParent()==null)root.addView(playerView); playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1)); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); getWindow().addFlags(1024); if(getSupportActionBar()!=null)getSupportActionBar().hide();}
+void enterFull(){full=true; entered=true; root.getChildAt(0).setVisibility(View.GONE); bottom.setVisibility(View.GONE); if(playerView.getParent()==null)root.addView(playerView); playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1)); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); getWindow().addFlags(1024); if(getActionBar()!=null)getActionBar().hide();}
 
 
 
