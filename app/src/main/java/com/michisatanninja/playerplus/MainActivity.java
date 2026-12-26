@@ -68,8 +68,10 @@ Button img=button(top,"📋 COPIAR ARBOLITO NINJA");
 Button multiBtn=button(top,"🔥 PROBAR 5 LISTAS");
 Button tvBtn=button(top,"📺 MODO TV"); tvBtn.setOnClickListener(v->{boolean land=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE; setRequestedOrientation(land?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); status.setText(land?"📱 Modo celular":"📺 Modo TV activado");});
   img.setOnClickListener(v->copyTree());
+  img.setVisibility(android.view.View.GONE);
 info=text(top,"",15,"#B388FF"); info.setPadding(0,18,0,0);
 info.setOnClickListener(v->{showPass=!showPass;updateInfo();});
+  info.setVisibility(android.view.View.GONE);
 status=text(top,"",15,"#00E676"); status.setPadding(0,10,0,14);
 player=new ExoPlayer.Builder(this).setMediaSourceFactory(
 new DefaultMediaSourceFactory(new DefaultHttpDataSource.Factory()
