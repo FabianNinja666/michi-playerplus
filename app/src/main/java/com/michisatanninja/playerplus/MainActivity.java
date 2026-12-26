@@ -42,7 +42,7 @@ ImageView portada=new ImageView(this);
 portada.setImageResource(R.drawable.portada);
 portada.setScaleType(ImageView.ScaleType.CENTER_CROP);
 portada.setAdjustViewBounds(false);
-root.addView(portada,new LinearLayout.LayoutParams(-1,420);
+root.addView(portada,new LinearLayout.LayoutParams(-1,420));
   TextView flecha=new TextView(this);
 flecha.setText("➜");
 flecha.setTextSize(80);
