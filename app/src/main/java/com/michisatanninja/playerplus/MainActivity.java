@@ -111,12 +111,29 @@ list.setDividerHeight(2);
 adapter=new ArrayAdapter<String>(this,
 android.R.layout.simple_list_item_1,names){
 public View getView(int p,View v,ViewGroup parent){
-TextView t=(TextView)super.getView(p,v,parent);
+LinearLayout row=new LinearLayout(MainActivity.this);
+row.setOrientation(LinearLayout.HORIZONTAL);
+row.setGravity(Gravity.CENTER_VERTICAL);
+row.setPadding(20,14,20,14);
+row.setBackgroundColor(Color.parseColor("#1E0633"));
+ImageView im=new ImageView(MainActivity.this);
+im.setLayoutParams(new LinearLayout.LayoutParams(150,100));
+im.setScaleType(ImageView.ScaleType.FIT_CENTER);
+row.addView(im);
+TextView t=new TextView(MainActivity.this);
 t.setText((p<urls.size()&&favs.contains(urls.get(p))?"⭐ ":"")+names.get(p));
-  t.setTextColor(Color.WHITE); t.setTextSize(18);
-t.setPadding(28,28,28,28);
-t.setBackgroundColor(Color.parseColor("#1E0633")); return t;}};
-list.setAdapter(adapter); bottom.addView(list);
+t.setTextColor(Color.WHITE); t.setTextSize(18);
+t.setPadding(24,0,0,0); row.addView(t);
+String ic=p<icons.size()?icons.get(p):"";
+im.setTag(ic);
+if(logoCache.containsKey(ic))im.setImageBitmap(logoCache.get(ic));
+else if(ic.startsWith("http"))new Thread(()->{try{
+android.graphics.Bitmap bm=android.graphics.BitmapFactory.decodeStream(new URL(ic).openStream());
+if(bm!=null){logoCache.put(ic,bm);
+runOnUiThread(()->{if(ic.equals(im.getTag()))im.setImageBitmap(bm);});}
+}catch(Exception e){}}).start();
+return row;}};
+  list.setAdapter(adapter); bottom.addView(list);
 list.setOnItemClickListener((p,v,pos,id)->{
 status.setText("▶ "+names.get(pos));
 player.setMediaItem(MediaItem.fromUri(Uri.parse(urls.get(pos))));
@@ -177,11 +194,12 @@ bg.setCornerRadius(32); btn.setBackground(bg);
 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,145);
 lp.setMargins(0,14,0,6); btn.setLayoutParams(lp);
 r.addView(btn); return btn;}
-void filter(String q){names.clear(); urls.clear();
+  void filter(String q){names.clear(); urls.clear(); icons.clear();
 q=q.toLowerCase();
 for(int i=0;i<allNames.size();i++){
 if(q.contains("⭐")?favs.contains(allUrls.get(i)):allNames.get(i).toLowerCase().contains(q)){
-names.add(allNames.get(i)); urls.add(allUrls.get(i));}}
+names.add(allNames.get(i)); urls.add(allUrls.get(i));
+icons.add(i<allIcons.size()?allIcons.get(i):"");}}
 adapter.notifyDataSetChanged();}
 String get(String url)throws Exception{
 HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
@@ -224,10 +242,10 @@ String fecha=exp.equals("null")||exp.equals("0")?
 "Sin vencimiento":new SimpleDateFormat("dd/MM/yyyy",Locale.US)
 .format(new Date(Long.parseLong(exp)*1000));
 JSONArray arr=new JSONArray(get(api+"&action=get_live_streams"));
-ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>();
+ArrayList<String> n=new ArrayList<>(),l=new ArrayList<>(),ic=new ArrayList<>();
 for(int i=0;i<arr.length();i++){
 JSONObject ch=arr.getJSONObject(i);
-n.add("📺 "+ch.optString("name"));
+n.add("📺 "+ch.optString("name"));ic.add(ch.optString("stream_icon"));
 l.add(server+"/live/"+user+"/"+pass+"/"+
 ch.optString("stream_id")+".ts");}
 String msg="✅ "+userInfo.optString("status")+
@@ -235,7 +253,7 @@ String msg="✅ "+userInfo.optString("status")+
 userInfo.optString("active_cons")+"/"+
 userInfo.optString("max_connections")+
 " conexiones\n"+n.size()+" canales cargados";
-runOnUiThread(()->{allNames=n;allUrls=l;
+runOnUiThread(()->{allNames=n;allUrls=l;allIcons=ic;
 search.setText("");filter("");status.setText(msg);
 sc.setVisibility(View.GONE);playerView.setVisibility(View.VISIBLE);bottom.setVisibility(View.VISIBLE);});
 }catch(Exception e){
