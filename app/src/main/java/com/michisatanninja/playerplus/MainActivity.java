@@ -421,21 +421,3 @@ askKey(portada,flecha,remote);}
 }catch(Exception e){askKey(portada,flecha,remote);}})
 .show();}
 }
-const HASH='59a03157fbb93633192930529deab305cdbd3133022a02271f2eeb7c949fd0d6';
-async function sha256(t){
-  let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
-  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-if(sessionStorage.getItem('ok')!='1'){
-  document.body.style.display='none';
-  let p=prompt('Pon la clave');
-  sha256(p||'').then(h=>{
-    if(h!=HASH){
-      document.body.style.display='block';
-      document.body.innerHTML='<h1>Clave incorrecta</h1>';
-    }else{
-      sessionStorage.setItem('ok','1');
-      document.body.style.display='block';
-    }
-  });
-}
