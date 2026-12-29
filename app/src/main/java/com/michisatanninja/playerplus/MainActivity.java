@@ -76,7 +76,7 @@ partir.setOnClickListener(v->{try{String s=m3u.getText().toString().trim(); host
   Button enter=button(top,"ENTRAR 🔥");
 Button img=button(top,"📋 COPIAR ARBOLITO NINJA");
 Button multiBtn=button(top,"🔥 PROBAR 5 LISTAS");
-Button tvBtn=button(top,"📺 MODO TV"); tvBtn.setOnClickListener(v->{boolean land=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE; setRequestedOrientation(land?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); status.setText(land?"📱 Modo celular":"📺 Modo TV activado");});
+
   img.setOnClickListener(v->copyTree());
   img.setVisibility(android.view.View.GONE);
 info=text(top,"",15,"#B388FF"); info.setPadding(0,18,0,0);
